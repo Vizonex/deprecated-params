@@ -1,10 +1,6 @@
 name: Dependabot auto-merge
 on: pull_request_target
 
-permissions:
-  pull-requests: write
-  contents: write
-
 jobs:
   test:
     if: ${{ github.actor == 'dependabot[bot]' }}
@@ -12,6 +8,9 @@ jobs:
     with:
       fail-fast: true
   dependabot:
+    permissions:
+      pull-requests: write
+      contents: write
     needs: test
     runs-on: ubuntu-latest
     if: ${{ github.actor == 'dependabot[bot]' }}
