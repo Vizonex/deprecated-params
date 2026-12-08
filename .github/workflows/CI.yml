@@ -59,7 +59,7 @@ jobs:
       env:
         COLOR: yes
         PIP_USER: 1
-      run: uv run pytest tests -vv
+      run: uv run pytest tests
       shell: bash
 
   dependabot:
