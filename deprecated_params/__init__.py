@@ -520,7 +520,7 @@ class DuplicateParamError(Exception):
         """Currently given name"""
         return self._present
 
-    def __str__(self):
+    def __str__(self) -> str:
         return (
             f"{self._former} and {self._present} cannot be"
             f"passed at the same time. Try passing {self._present}"
@@ -532,9 +532,9 @@ class DuplicateParamError(Exception):
 class renamed_param:
     """
     A wrapper that marks a parameter as deprecated and sends it
-    to the newly named paramater this is useful when name changes
+    to the newly named parameter this is useful when name changes
     are needed but the parameter has already been removed from
-    the funciton or class being wrapped. the newly named parameter
+    the function or class being wrapped. the newly named parameter
     can be positional or have no defaults::
 
         # allowed
@@ -547,7 +547,7 @@ class renamed_param:
         def func2(a=None, *, old_a=None):
             ...
 
-        # Postional deprecated paramter not allowed
+        # Positional deprecated parameter not allowed
         # This will throw an InvalidParametersError
         @renamed_param("a", "old_a")
         def func2(a=None, old_a=None):
@@ -571,14 +571,14 @@ class renamed_param:
         removed_in: str | Sequence[int] | None = None,
     ) -> None:
         """
-        Initializes a single renamed paramater to pass along to different
+        Initializes a single renamed parameter to pass along to different
         functions. At the moment this can only be done once. in a later update
         multiple can be stacked.
 
         :param former: the old name of the function parameter
                 if passed to the function deprecation warnings
                 will trigger.
-        :param name: the new name for the function paramater
+        :param name: the new name for the function parameter
             being utilized.
         :param category: Used to warrant a custom warning category if required
             or needed to specify what Deprecation warning should appear.
@@ -591,7 +591,7 @@ class renamed_param:
             see: :class:`deprecated_params`
 
         NOTE: Deprecated parameter name must not be deleted as it can mess with
-        the funciton signature. so it gets silently removed, this is due
+        the function signature. so it gets silently removed, this is due
         to how :class:`typing.ParamSpec` works as well as
         :class:`typing.Concatenate`, there is no way to target and remove a
         specific keyword name form a signature, supplying a default is

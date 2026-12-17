@@ -154,7 +154,7 @@ def test_deprecated_params_shouldnt_subclass() -> None:
 def test_rename_wrapper() -> None:
 
     @renamed_param("old_b", "b")
-    def func(a: int, b: int | None = None, *, old_b: int | None = None):
+    def func(a: int, b: int | None = None, *, old_b: int | None = None) -> int:
         assert old_b is None, "rename movement didn't work"
         return a + (b or 0)
 
@@ -170,14 +170,14 @@ def test_rename_wrapper() -> None:
 
 def test_rename_wrapper_new_name_is_positional() -> None:
     @renamed_param("old_b", "b")
-    def func(a: int, b: int | None, *, old_b: int | None = None):
+    def func(a: int, b: int | None, *, old_b: int | None = None) -> int:
         assert old_b is None, "rename movement didn't work"
         return a + (b or 0)
 
     with pytest.warns(
         DeprecationWarning, match='Parameter "old_b" has been renamed to "b"'
     ):
-        result = func(1, old_b=2)
+        result = func(1, old_b=2)  # type: ignore[call-arg]
         assert result == 3
 
     # test normally zero replacement done.
@@ -186,7 +186,7 @@ def test_rename_wrapper_new_name_is_positional() -> None:
 
 def test_rename_wrapper_error() -> None:
     @renamed_param("old_b", "b")
-    def func(a: int, b: int | None, *, old_b: int | None = None):
+    def func(a: int, b: int | None, *, old_b: int | None = None) -> int:
         assert old_b is None, "rename movement didn't work"
         return a + (b or 0)
 
@@ -204,7 +204,7 @@ def test_rename_wrapper_error() -> None:
 def test_rename_wrapper_custom_warnings() -> None:
 
     @renamed_param("old_b", "b", category=TornadoWarning)
-    def func(a: int, b: int | None = None, *, old_b: int | None = None):
+    def func(a: int, b: int | None = None, *, old_b: int | None = None) -> int:
         assert old_b is None, "rename movement didn't work"
         return a + (b or 0)
 
