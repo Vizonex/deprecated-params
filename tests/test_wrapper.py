@@ -2,7 +2,11 @@ import warnings
 
 import pytest
 
-from deprecated_params import deprecated_params, renamed_param
+from deprecated_params import (
+    DuplicateParamError,
+    deprecated_params,
+    renamed_param,
+)
 
 
 # should carry w x y
@@ -162,6 +166,39 @@ def test_rename_wrapper() -> None:
 
     # test normally zero replacement done.
     assert func(2, 3) == 5
+
+
+def test_rename_wrapper_new_name_is_positional() -> None:
+    @renamed_param("old_b", "b")
+    def func(a: int, b: int | None, *, old_b: int | None = None):
+        assert old_b is None, "rename movement didn't work"
+        return a + (b or 0)
+
+    with pytest.warns(
+        DeprecationWarning, match='Parameter "old_b" has been renamed to "b"'
+    ):
+        result = func(1, old_b=2)
+        assert result == 3
+
+    # test normally zero replacement done.
+    assert func(2, 3) == 5
+
+
+def test_rename_wrapper_error() -> None:
+    @renamed_param("old_b", "b")
+    def func(a: int, b: int | None, *, old_b: int | None = None):
+        assert old_b is None, "rename movement didn't work"
+        return a + (b or 0)
+
+    with pytest.raises(DuplicateParamError):
+        func(1, b=2, old_b=3)
+
+    # Let python take over if we didn't catch it ourselves.
+    with pytest.raises(TypeError):
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", category=DeprecationWarning)
+            func(1, 2, old_b=3)
+
 
 # Coverage is already provided through the deprecated_params class.
 def test_rename_wrapper_custom_warnings() -> None:

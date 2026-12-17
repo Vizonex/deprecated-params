@@ -31,7 +31,6 @@ from types import MappingProxyType, MethodType
 from typing import (
     Any,
     ParamSpec,
-    Concatenate,
     TypeVar,
     final,
     overload,
@@ -535,7 +534,29 @@ class renamed_param:
     A wrapper that marks a parameter as deprecated and sends it
     to the newly named paramater this is useful when name changes
     are needed but the parameter has already been removed from
-    the funciton or class being wrapped.
+    the funciton or class being wrapped. the newly named parameter
+    can be positional or have no defaults::
+
+        # allowed
+        @renamed_param("a", "old_a")
+        def func(a, *, old_a=None):
+            ...
+
+        # Also allowed
+        @renamed_param("a", "old_a")
+        def func2(a=None, *, old_a=None):
+            ...
+
+        # Postional deprecated paramter not allowed
+        # This will throw an InvalidParametersError
+        @renamed_param("a", "old_a")
+        def func2(a=None, old_a=None):
+            ...
+
+    sending both at the same time throws a :class:`DuplicateParamError`::
+
+        func2(a=1, old_a=2)
+
     """
 
     __slots__ = ("__weakref__", "_former", "_name", "_wrapper")
@@ -579,7 +600,7 @@ class renamed_param:
 
         self._wrapper = deprecated_params(
             former,
-            {former: f'has been renamed to \"{name}\"'}
+            {former: f'has been renamed to "{name}"'}
             if not default_message
             else {},
             default_message=default_message,

@@ -47,6 +47,8 @@ API
     :members:
     :special-members: __call__, __init__
 
+.. automodule:: renamed_param
+    :special-members: __call__, __init__
 
 .. toctree::
    :maxdepth: 2
