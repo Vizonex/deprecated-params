@@ -36,7 +36,7 @@ from typing import (
     overload,
 )
 
-__version__ = "0.10.0"
+__version__ = "0.11.0"
 __license__ = "Apache 2.0 / MIT"
 __author__ = "Vizonex"
 
@@ -48,9 +48,11 @@ VAR_KEYWORD = inspect.Parameter.VAR_KEYWORD
 
 
 __all__ = (
+    "DuplicateParamError",
     "InvalidParametersError",
     "MissingKeywordsError",
     "deprecated_params",
+    "renamed_param",
 )
 
 # Word of Warning: This library is dual licensed.
@@ -371,7 +373,7 @@ class deprecated_params(metaclass=FinalMeta):
 
         return msg
 
-    def __warn(self, kw_name: str, source: Any) -> None:
+    def _warn(self, kw_name: str, source: Any) -> None:
         warnings.warn(
             self._warning_messages[kw_name],
             self._category,
@@ -393,7 +395,7 @@ class deprecated_params(metaclass=FinalMeta):
         self, arg: type[_T] | Callable[_P, _T]
     ) -> type[_T] | Callable[_P, _T]:
         def check_kw_arguments(kw: dict[str, Any]) -> None:
-            warn = self.__warn
+            warn = self._warn
             for k in self._params.intersection(kw):
                 warn(k, arg)
 
@@ -497,3 +499,141 @@ class deprecated_params(metaclass=FinalMeta):
                 "applied to "
                 f"a class or callable, not {arg!r}"
             )
+
+
+class DuplicateParamError(Exception):
+    """Duplicate parameters detected former and current
+    cannot be named at the same time."""
+
+    def __init__(self, former: str, present: str) -> None:
+        self._former = former
+        self._present = present
+        super().__init__()
+
+    @property
+    def former(self) -> str:
+        """formerly given name"""
+        return self._former
+
+    @property
+    def present(self) -> str:
+        """Currently given name"""
+        return self._present
+
+    def __str__(self) -> str:
+        return (
+            f"{self._former} and {self._present} cannot be"
+            f"passed at the same time. Try passing {self._present}"
+            "instead of both."
+        )
+
+
+@final
+class renamed_param:
+    """
+    A wrapper that marks a parameter as deprecated and sends it
+    to the newly named parameter this is useful when name changes
+    are needed but the parameter has already been removed from
+    the function or class being wrapped. the newly named parameter
+    can be positional or have no defaults::
+
+        # allowed
+        @renamed_param("a", "old_a")
+        def func(a, *, old_a=None):
+            ...
+
+        # Also allowed
+        @renamed_param("a", "old_a")
+        def func2(a=None, *, old_a=None):
+            ...
+
+        # Positional deprecated parameter not allowed
+        # This will throw an InvalidParametersError
+        @renamed_param("a", "old_a")
+        def func2(a=None, old_a=None):
+            ...
+
+    sending both at the same time throws a :class:`DuplicateParamError`::
+
+        func2(a=1, old_a=2)
+
+    """
+
+    __slots__ = ("__weakref__", "_former", "_name", "_wrapper")
+
+    def __init__(
+        self,
+        former: str,
+        name: str,
+        category: type[Warning] | None = DeprecationWarning,
+        stacklevel: int = 1,
+        default_message: str | None = None,
+        removed_in: str | Sequence[int] | None = None,
+    ) -> None:
+        """
+        Initializes a single renamed parameter to pass along to different
+        functions. At the moment this can only be done once. in a later update
+        multiple can be stacked.
+
+        :param former: the old name of the function parameter
+                if passed to the function deprecation warnings
+                will trigger.
+        :param name: the new name for the function parameter
+            being utilized.
+        :param category: Used to warrant a custom warning category if required
+            or needed to specify what Deprecation warning should appear.
+        :param stacklevel: What level should this wanring appear at? Default: 1
+        :param default_message:
+            Display this message instead of "x has been renamed to y"
+        :param removed_in:
+            Displays which version of your library's program will
+            remove this keyword parameter in, for detailed example
+            see: :class:`deprecated_params`
+
+        NOTE: Deprecated parameter name must not be deleted as it can mess with
+        the function signature. so it gets silently removed, this is due
+        to how :class:`typing.ParamSpec` works as well as
+        :class:`typing.Concatenate`, there is no way to target and remove a
+        specific keyword name form a signature, supplying a default is
+        recommended. SEE: [PEP 612](https://peps.python.org/pep-0612/)
+        """
+
+        self._wrapper = deprecated_params(
+            former,
+            {former: f'has been renamed to "{name}"'}
+            if not default_message
+            else {},
+            default_message=default_message,
+            removed_in=removed_in,
+            category=category,
+            stacklevel=stacklevel,
+        )
+        self._name = name
+        self._former = former
+
+    @overload
+    def __call__(self, arg: type[_T]) -> type[_T]: ...
+
+    @overload
+    def __call__(self, arg: Callable[_P, _T]) -> Callable[_P, _T]: ...
+
+    def __call__(
+        self, arg: type[_T] | Callable[_P, _T]
+    ) -> type[_T] | Callable[_P, _T]:
+
+        # Run diagnostics on said function we don't even need the wrapper back.
+        # it's faster when function is called directly.
+        self._wrapper(arg)
+
+        @wraps(arg)
+        def wrapper(*args: _P.args, **kwargs: _P.kwargs) -> _T:
+            if self._former in kwargs:
+                if self._name in kwargs:
+                    raise DuplicateParamError(self._former, self._name)
+                self._wrapper._warn(self._former, arg)
+                # Only logical way to pass arguments off is to delete them.
+                # deprecated params will have to deal with it silently.
+                kwargs[self._name] = kwargs.pop(self._former)
+            return arg(*args, **kwargs)
+
+        return wrapper
