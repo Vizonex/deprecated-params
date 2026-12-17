@@ -36,7 +36,7 @@ from typing import (
     overload,
 )
 
-__version__ = "0.10.0"
+__version__ = "0.10.1"
 __license__ = "Apache 2.0 / MIT"
 __author__ = "Vizonex"
 
@@ -272,7 +272,10 @@ class deprecated_params(metaclass=FinalMeta):
         )
 
         self._message = message or "is deprecated"
-        self._message_is_dict = isinstance(message, (Mapping, dict))
+        if isinstance(self._message, str):
+            self._message_is_dict = False
+        else:
+            self._message_is_dict = True
         self._display_kw = display_kw
         self._category = category
         self._stacklevel = stacklevel
@@ -600,13 +603,11 @@ class renamed_param:
 
         self._wrapper = deprecated_params(
             former,
-            {former: f'has been renamed to "{name}"'}
-            if not default_message
-            else {},
-            default_message=default_message,
+            {former: default_message or f'has been renamed to "{name}"'},
             removed_in=removed_in,
             category=category,
             stacklevel=stacklevel,
+            display_kw=default_message is None,
         )
         self._name = name
         self._former = former
