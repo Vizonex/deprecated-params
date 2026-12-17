@@ -216,3 +216,20 @@ def test_rename_wrapper_custom_warnings() -> None:
 
     # test normally zero replacement done.
     assert func(2, 3) == 5
+
+
+def test_rename_wrapper_default_warning() -> None:
+
+    @renamed_param(
+        "old_b", "b", category=TornadoWarning, default_message="Removed"
+    )
+    def func(a: int, b: int | None = None, *, old_b: int | None = None) -> int:
+        assert old_b is None, "rename movement didn't work"
+        return a + (b or 0)
+
+    with pytest.warns(TornadoWarning, match="Removed"):
+        result = func(1, old_b=2)
+        assert result == 3
+
+    # test normally zero replacement done.
+    assert func(2, 3) == 5
