@@ -30,7 +30,7 @@ pytest=[
 ]
 docs=[
     "sphinx==9.1.0; python_version > '3.11'",
-    "aiohttp-theme==0.1.7"
+    "aiohttp-theme==0.1.7",
 ]
 
 [project.urls]

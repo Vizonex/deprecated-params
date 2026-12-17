@@ -2,7 +2,7 @@ import warnings
 
 import pytest
 
-from deprecated_params import deprecated_params
+from deprecated_params import deprecated_params, renamed_param
 
 
 # should carry w x y
@@ -145,3 +145,37 @@ def test_deprecated_params_shouldnt_subclass() -> None:
         # metaclass to prevent subclassing...
         class deprecated_mess(deprecated_params):  # type: ignore[misc]
             pass
+
+
+def test_rename_wrapper() -> None:
+
+    @renamed_param("old_b", "b")
+    def func(a: int, b: int | None = None, *, old_b: int | None = None):
+        assert old_b is None, "rename movement didn't work"
+        return a + (b or 0)
+
+    with pytest.warns(
+        DeprecationWarning, match='Parameter "old_b" has been renamed to "b"'
+    ):
+        result = func(1, old_b=2)
+        assert result == 3
+
+    # test normally zero replacement done.
+    assert func(2, 3) == 5
+
+# Coverage is already provided through the deprecated_params class.
+def test_rename_wrapper_custom_warnings() -> None:
+
+    @renamed_param("old_b", "b", category=TornadoWarning)
+    def func(a: int, b: int | None = None, *, old_b: int | None = None):
+        assert old_b is None, "rename movement didn't work"
+        return a + (b or 0)
+
+    with pytest.warns(
+        TornadoWarning, match='Parameter "old_b" has been renamed to "b"'
+    ):
+        result = func(1, old_b=2)
+        assert result == 3
+
+    # test normally zero replacement done.
+    assert func(2, 3) == 5
